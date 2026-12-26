@@ -1,7 +1,7 @@
 #' Export to Excel
 #'
 #' @param data The data to export. Must have identical column names to
-#'   \code{colnames(mdufa::quarterly_performance)}.
+#'   \code{colnames(mdufa::mdufa5)}.
 #' @param filepath The \code{.xlsx} file to write to. Existing files with the
 #'   same name will not be overwritten.
 #'
@@ -11,7 +11,7 @@
 #' @examples
 #' \dontrun{
 #' filepath <- tempfile(fileext = ".xlsx")
-#' export_excel(mdufa::quarterly_performance, filepath)
+#' export_excel(mdufa::mdufa5, filepath)
 #' }
 export_excel <- function(data, filepath) {
   chk::chk_ext(
@@ -77,9 +77,9 @@ export_excel <- function(data, filepath) {
     c(
       paste0(
         "This workbook contains data sourced from FDA's Medical Device User ",
-        "Fee Ammendments reports, which are available at ",
+        "Fee Amendments reports, which are available at ",
         "https://www.fda.gov/industry/medical-device-user-fee-",
-        "amendments-mdufa/mdufa-reports",
+        "amendments-mdufa-fees/mdufa-reports",
         ". The data was scraped from these PDF reports using the \"mdufa\" R ",
         "package, an open source tool developed by Brendan O'Leary and ",
         "available at ",
@@ -95,7 +95,8 @@ export_excel <- function(data, filepath) {
         ") is available in the \"data\" sheet. In this sheet, the \"value\" ",
         "field contains the character string extracted from the associated ",
         "PDF MDUFA report. The \"value_formatted\" field ",
-        "includes the numeric version of percent metrics and uses ",
+        "stores numeric metrics as numbers (percentages as fractions of 1) ",
+        "and uses ",
         "metric-specific cell formatting. ",
         "For example, integer metrics will ",
         "be formatted as numbers that do not include decimal places in the ",
@@ -277,7 +278,7 @@ export_excel <- function(data, filepath) {
     )
   style_integer <-
     openxlsx::createStyle(
-      numFmt = "0.",
+      numFmt = "#,##0",
       halign = "right"
     )
   style_double <-
@@ -287,52 +288,44 @@ export_excel <- function(data, filepath) {
     )
 
   ## Format data -----
+  # Excel applies number formats only to numeric cells, so numeric metrics
+  # must be written as numbers, not as character strings (#2).
   data2 <-
     data |>
-    # Create a temporary variable, fp, that is just the numeric characters
-    # associated with percent metrics. In other words, strip the percent sign
-    # out. But for good measure, in case the data is messier than we expect,
-    # strip everything that is not a digit or a decimal.
     dplyr::mutate(
-      fp =
-        dplyr::case_when(
-          .data$metric_type == "percent" ~
-            stringr::str_remove_all(
-              string = .data$value,
-              pattern = stringr::regex("[^0-9.]")
-            ),
-          TRUE ~ NA_character_
-        )
-    ) |>
-    # Create a second temporary variable, fp_two, that is fp converted to a
-    # numeric and divided by 100, since excel expects percentages less than
-    # 100% to be expressed as numbers less than 1.
-    dplyr::mutate(
-      fp_two =
-        as.numeric(.data$fp) / 100
-    ) |>
-    # Now create a new variable, value_formatted, which is just the value
-    # for anything that is not a percent and is a character string from fp_two
-    # for anything that is a percent.
-    dplyr::mutate(
+      value_number = value_as_number(.data$value, .data$metric_type),
+      # Keep value_formatted as character here so build_pivot() can pivot
+      # every metric type the same way; numbers are restored before writing.
       value_formatted =
-        dplyr::case_when(
-          .data$metric_type == "percent" ~ as.character(.data$fp_two),
-          TRUE ~ .data$value
+        dplyr::if_else(
+          .data$metric_type == "text",
+          .data$value,
+          as.character(.data$value_number)
         )
-    ) |>
-    dplyr::select(
-      -"fp",
-      -"fp_two"
     )
+  value_number <- data2$value_number
+  data2 <- dplyr::select(data2, -"value_number")
 
   ## Write data -----
+  # Write value_formatted as a numeric column, then write the text metrics
+  # over their cells so they keep their text.
   openxlsx::writeDataTable(
     wb = workbook,
     sheet = worksheet,
-    x = data2,
+    x = dplyr::mutate(data2, value_formatted = value_number),
     keepNA = TRUE
   )
+  value_formatted_col <- which(colnames(data2) == "value_formatted")
+  for (row in which(data2$metric_type == "text")) {
+    openxlsx::writeData(
+      wb = workbook,
+      sheet = worksheet,
+      x = data2$value_formatted[[row]],
+      startCol = value_formatted_col,
+      startRow = row + 1,
+      keepNA = TRUE
+    )
+  }
 
   ## Apply styles -----
   ### Text -----
@@ -345,11 +338,6 @@ export_excel <- function(data, filepath) {
     gridExpand = FALSE
   )
   ### Percentages -----
-  # Unfortunately, this doesn't really work all that great. See
-  # https://github.com/ycphs/openxlsx/issues/368. Nonetheless, at least in the
-  # online version of Office365, this results in the right style metadata
-  # being attached to the cell, and after a cell is opened and closed, the
-  # formatting shows up.
   openxlsx::addStyle(
     wb = workbook,
     sheet = worksheet,
@@ -383,6 +371,14 @@ export_excel <- function(data, filepath) {
   for (i in seq_along(metric_types)) {
     current_type <- metric_types[[i]]
     pivot_data <- build_pivot(data2, current_type)
+    fy_cols <- which(colnames(pivot_data) %in% data2$fy)
+    if (current_type != "text") {
+      pivot_data <-
+        dplyr::mutate(
+          pivot_data,
+          dplyr::across(dplyr::all_of(fy_cols), as.numeric)
+        )
+    }
     openxlsx::addWorksheet(
       wb = workbook,
       sheetName = paste0("pivot_", current_type)
@@ -397,13 +393,12 @@ export_excel <- function(data, filepath) {
     if (current_type == "integer") style <- style_integer
     if (current_type == "text") style <- style_text
     if (current_type == "double") style <- style_double
-    if (current_type == "percent") style <- style_percent
     openxlsx::addStyle(
       wb = workbook,
       sheet = paste0("pivot_", current_type),
       style = style,
       rows = seq_along(pivot_data$metric_type) + 1,
-      cols = which(colnames(pivot_data) %in% data2$fy),
+      cols = fy_cols,
       gridExpand = TRUE
     )
   }
@@ -454,3 +449,28 @@ build_pivot <-
         values_from = "value_formatted"
       )
   }
+
+#' Convert Metric Values to Numbers
+#'
+#' Strips formatting such as thousands separators and percent signs from the
+#' character values of numeric metrics. Percents become proportions, since
+#' Excel expects 95% to be stored as 0.95. Text metrics become \code{NA}.
+#'
+#' @param value Character vector of extracted values.
+#' @param metric_type Character vector of metric types, the same length as
+#'   \code{value}.
+#'
+#' @return A numeric vector.
+#' @noRd
+value_as_number <- function(value, metric_type) {
+  number <-
+    suppressWarnings(
+      stringr::str_remove_all(value, "[^0-9.-]") |>
+        as.numeric()
+    )
+  dplyr::case_when(
+    metric_type == "percent" ~ number / 100,
+    metric_type %in% c("integer", "double") ~ number,
+    TRUE ~ NA_real_
+  )
+}

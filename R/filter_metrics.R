@@ -4,7 +4,7 @@
 #' a percent.
 #'
 #' @param data A MDUFA performance table, such as
-#'   \code{mdufa::quarterly_performance}.
+#'   \code{mdufa::mdufa5}.
 #' @param metric_type The metric type to filter the table to. Valid options
 #'   include \code{"integer"}, \code{"percent"}, \code{"double"}, and
 #'   \code{"text"}.

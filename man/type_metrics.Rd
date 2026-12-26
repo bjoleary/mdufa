@@ -7,7 +7,7 @@
 type_metrics(data)
 }
 \arguments{
-\item{data}{A performance table, such as \code{mdufa::quarterly_performance}.}
+\item{data}{A performance table, such as \code{mdufa::mdufa5}.}
 }
 \value{
 A performance table with a list column for \code{value}.

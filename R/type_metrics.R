@@ -3,7 +3,7 @@
 #' Return a performance table with a list column for \code{value} so that
 #' multiple metric types can be accommodated.
 #'
-#' @param data A performance table, such as \code{mdufa::quarterly_performance}.
+#' @param data A performance table, such as \code{mdufa::mdufa5}.
 #'
 #' @return A performance table with a list column for \code{value}.
 #' @export

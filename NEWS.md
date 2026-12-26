@@ -1,3 +1,13 @@
+# mdufa (development version)
+
+## Bug Fixes
+
+* `export_excel()` now writes numeric metrics as numbers, so their number
+  formats display in Excel (#2). Values were written as text, which Excel
+  does not format. Thousands separators are stripped ("3,857" becomes
+  3857), and integers use the `#,##0` format instead of `0.`, which showed
+  a trailing period. The readme sheet has a corrected FDA link and typo.
+
 # mdufa 0.4.3
 
 ## Bug Fixes
