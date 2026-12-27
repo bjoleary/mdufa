@@ -45,8 +45,13 @@
 <h2 class="page-header" data-toc-text="development version" id="mdufa-development-version">mdufa (development version)<a class="anchor" aria-label="anchor" href="#mdufa-development-version"></a></h2>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li><p><code><a href="../reference/export_excel.html">export_excel()</a></code> now writes numeric metrics as numbers, so their number formats display in Excel (#2). Values were written as text, which Excel does not format. Thousands separators are stripped (“3,857” becomes 3857), and integers use the <code>#,##0</code> format instead of <code>0.</code>, which showed a trailing period. The readme sheet has a corrected FDA link and typo.</p></li>
+<li><p>MDUFA III Table 5.3 (PMA three-year rolling average) now extracts correctly (#21). Its three-line goal header (“3 year cohort 395 days”) was read as garbage values (“cohort”), and its three data rows were dropped because their metric names were missing from <code><a href="../reference/metric_types.html">metric_types()</a></code>. The same goal-header fix applies when <code><a href="../reference/extract_report.html">extract_report()</a></code> reads the MDUFA IV (December 2018, November 2019) and MDUFA V (November 2023, November 2025) reports with this table; bundled <code>mdufa4</code> and <code>mdufa5</code> are unaffected.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="data-updates-development-version">Data Updates<a class="anchor" aria-label="anchor" href="#data-updates-development-version"></a></h3>
 <ul><li>
-<code><a href="../reference/export_excel.html">export_excel()</a></code> now writes numeric metrics as numbers, so their number formats display in Excel (#2). Values were written as text, which Excel does not format. Thousands separators are stripped (“3,857” becomes 3857), and integers use the <code>#,##0</code> format instead of <code>0.</code>, which showed a trailing period. The readme sheet has a corrected FDA link and typo.</li>
+<code>mdufa3</code>: Table 5.3 (page 171 of the December 10, 2018 report) gains 20 rows (goal, decision counts, rolling average) and loses 4 garbage rows.</li>
 </ul></div>
 </div>
     <div class="section level2">

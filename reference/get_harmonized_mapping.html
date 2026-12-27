@@ -73,7 +73,7 @@ metric_harmonized (standardized), report_mdufa_period (source period)</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># See how MDUFA III metrics are harmonized</span></span></span>
 <span class="r-in"><span><span class="fu">get_harmonized_mapping</span><span class="op">(</span><span class="va">mdufa3</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">performance_metric</span> <span class="op">!=</span> <span class="va">metric_harmonized</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 129 × 3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 132 × 3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    performance_metric                      metric_harmonized report_mdufa_period</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> % of FY closed                          % Of FY Closed    MDUFA III          </span>
@@ -86,7 +86,7 @@ metric_harmonized (standardized), report_mdufa_period (source period)</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> 40th Percentile days to meeting         40th Percentile … MDUFA III          </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> 40th Percentile FDA days to MDUFA III … 40th Percentile … MDUFA III          </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> 40th Percentile FDA days to Substantiv… 40th Percentile … MDUFA III          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 119 more rows</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 122 more rows</span></span>
 </code></pre></div>
     </div>
   </div>
