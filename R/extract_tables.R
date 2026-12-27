@@ -665,6 +665,83 @@ fix_m3_si_goal_row <- function(text_string) {
   text_string
 }
 
+#' Fix MDUFA III Rolling Average Goal Row
+#'
+#' The PMA Three-year Rolling Average table (Table 5.3 in MDUFA III reports)
+#' has a goal header that spans up to three lines, with a stray
+#' "Performance Metric" label and cells that run together (#21):
+#'
+#' \preformatted{
+#' |3 year|3 year|3 year|3 year|3 year
+#' Performance Metric
+#' |cohort|cohort|cohort|cohort cohort 385
+#' |395 days|395 days|390 days|390 days|days
+#' }
+#'
+#' In MDUFA IV reports the stray label arrives as "|Performance Metric".
+#'
+#' This function splits each line into one fragment per fiscal year column,
+#' ignoring the delimiters, and replaces the block with a single goal row:
+#'
+#' \preformatted{
+#' Performance Metric|3 year cohort 395 days|...|3 year cohort 385 days
+#' }
+#'
+#' If any goal line does not split into one fragment per column, the text is
+#' returned unchanged.
+#'
+#' @param text_string The table content string (without title) to process.
+#'
+#' @return The string with the goal header collapsed into one row.
+#' @noRd
+fix_m3_rolling_goal_row <- function(text_string) {
+  lines <- strsplit(text_string, "\n", fixed = TRUE)[[1]]
+  year_line <- grep("^\\|3 year(\\|3 year)+\\s*$", lines)
+  if (length(year_line) != 1) {
+    return(text_string)
+  }
+
+  # The goal block is the "3 year" line plus any following lines made only of
+  # goal fragments or the stray "Performance Metric" label.
+  block_end <- year_line
+  is_goal_line <- function(line) {
+    grepl("^\\|?\\s*Performance Metric\\s*$", line) ||
+      (grepl("^\\|[|cohortdays0-9 ]+$", line) && grepl("cohort|days", line))
+  }
+  while (block_end < length(lines) && is_goal_line(lines[[block_end + 1]])) {
+    block_end <- block_end + 1
+  }
+  block <- lines[seq(year_line, block_end)]
+  block <- block[!grepl("^\\|?\\s*Performance Metric\\s*$", block)]
+
+  fragment_patterns <- c("3 year", "cohort(\\s+\\d+)?", "(\\d+\\s+)?days")
+  n_cols <- lengths(regmatches(block[[1]], gregexpr("3 year", block[[1]])))
+  fragments <- lapply(block, function(line) {
+    pattern <- fragment_patterns[
+      vapply(fragment_patterns, grepl, logical(1), x = line)
+    ][1]
+    regmatches(line, gregexpr(pattern, line))[[1]]
+  })
+  if (any(lengths(fragments) != n_cols)) {
+    return(text_string)
+  }
+
+  goals <- do.call(paste, fragments) |> stringr::str_squish()
+  goal_row <- paste(c("Performance Metric", goals), collapse = "|")
+  result <- paste(
+    c(
+      lines[seq_len(year_line - 1)],
+      goal_row,
+      lines[-seq_len(block_end)]
+    ),
+    collapse = "\n"
+  )
+  if (endsWith(text_string, "\n")) {
+    result <- paste0(result, "\n")
+  }
+  result
+}
+
 #' Fix Substantive Interaction Rows
 #'
 #' This function fixes performance goals for substantive interactions that break
@@ -883,6 +960,7 @@ get_table <- function(text_string, fix_wrapped_names = FALSE) {
 
   current_table <- current_table |>
     fix_m3_si_goal_row() |>
+    fix_m3_rolling_goal_row() |>
     fix_goal_row() |>
     fix_si_row() |>
     fix_breakthrough_metric()

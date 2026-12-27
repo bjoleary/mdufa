@@ -8,6 +8,19 @@
   3857), and integers use the `#,##0` format instead of `0.`, which showed
   a trailing period. The readme sheet has a corrected FDA link and typo.
 
+* MDUFA III Table 5.3 (PMA three-year rolling average) now extracts
+  correctly (#21). Its three-line goal header ("3 year cohort 395 days")
+  was read as garbage values ("cohort"), and its three data rows were
+  dropped because their metric names were missing from `metric_types()`.
+  The same goal-header fix applies when `extract_report()` reads the MDUFA IV
+  (December 2018, November 2019) and MDUFA V (November 2023, November 2025)
+  reports with this table; bundled `mdufa4` and `mdufa5` are unaffected.
+
+## Data Updates
+
+* `mdufa3`: Table 5.3 (page 171 of the December 10, 2018 report) gains 20
+  rows (goal, decision counts, rolling average) and loses 4 garbage rows.
+
 # mdufa 0.4.3
 
 ## Bug Fixes

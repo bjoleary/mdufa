@@ -304,6 +304,11 @@ metric_types <- function(report_mdufa_period = "MDUFA IV") {
       "Number with a decision (MDUFA or Non- MDUFA)", "integer",
       "% of FY closed", "percent",
       # Everything above this line consistent with MDUFA 4
+      # Table 5.3 three-year rolling average (#21)
+      "Number with a MDUFA decision", "integer",
+      "Number with a MDUFA decision after trimming the upper and lower 5%",
+      "integer",
+      "Three-year Rolling Average Total Time to MDUFA decision", "double",
       "Closed before RTA action", "integer",
       "Number with accepted RTA review", "integer",
       "Number without a RTA Review and > 15 Days since Date Received",
