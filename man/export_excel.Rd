@@ -8,7 +8,7 @@ export_excel(data, filepath)
 }
 \arguments{
 \item{data}{The data to export. Must have identical column names to
-\code{colnames(mdufa::quarterly_performance)}.}
+\code{colnames(mdufa::mdufa5)}.}
 
 \item{filepath}{The \code{.xlsx} file to write to. Existing files with the
 same name will not be overwritten.}
@@ -22,6 +22,6 @@ Export to Excel
 \examples{
 \dontrun{
 filepath <- tempfile(fileext = ".xlsx")
-export_excel(mdufa::quarterly_performance, filepath)
+export_excel(mdufa::mdufa5, filepath)
 }
 }
