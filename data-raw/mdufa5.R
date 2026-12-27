@@ -79,17 +79,16 @@ pdf_url <- current_report$report_link |>
 cat("Extracting:", current_report$report_description, "\n")
 cat("URL:", pdf_url, "\n\n")
 
-# Download PDF to temp file using httr (handles FDA bot detection better)
+# Download PDF to temp file using httr with its default user agent
 temp_pdf <- tempfile(fileext = ".pdf")
 resp <- httr::GET(
   pdf_url,
-  httr::user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"),
   httr::write_disk(temp_pdf, overwrite = TRUE)
 )
 if (httr::status_code(resp) != 200) {
   stop(
     "Failed to download PDF. Status: ", httr::status_code(resp),
-    "\nYou may need to connect to Mullvad VPN."
+    "\nFDA may be refusing requests from this network; try another network."
   )
 }
 cat("Downloaded to:", temp_pdf, "\n\n")

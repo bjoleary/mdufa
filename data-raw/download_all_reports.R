@@ -105,7 +105,7 @@ is_valid_pdf <- function(filepath) {
   file.info(filepath)$size > 100000
 }
 
-# Download each report using httr (handles FDA bot detection)
+# Download each report using httr with its default user agent
 download_report <- function(url, filename, output_dir) {
   filepath <- file.path(output_dir, filename)
 
@@ -130,10 +130,8 @@ download_report <- function(url, filename, output_dir) {
 
   tryCatch(
     {
-      # Use httr with user agent to avoid FDA bot detection
       resp <- httr::GET(
         clean_url,
-        httr::user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"),
         httr::write_disk(filepath, overwrite = TRUE)
       )
 
