@@ -228,3 +228,91 @@ test_that("fix_si_row() works", {
       )
   )
 })
+
+test_that("fix_m3_rolling_goal_row() collapses the goal header (#21)", {
+  # Layout from the 2017-11-03 and 2018-12-10 MDUFA III reports
+  input <- paste0(
+    "Performance Metric|FY 2013|FY 2014|FY 2015|FY 2016|FY 2017\n",
+    "|3 year|3 year|3 year|3 year|3 year\n",
+    "Performance Metric\n",
+    "|cohort|cohort|cohort|cohort cohort 385\n",
+    "|395 days|395 days|390 days|390 days|days\n",
+    "Number with a MDUFA decision|121|113|147|166|N/A\n"
+  )
+  expected <- paste0(
+    "Performance Metric|FY 2013|FY 2014|FY 2015|FY 2016|FY 2017\n",
+    "Performance Metric|3 year cohort 395 days|3 year cohort 395 days|",
+    "3 year cohort 390 days|3 year cohort 390 days|3 year cohort 385 days\n",
+    "Number with a MDUFA decision|121|113|147|166|N/A\n"
+  )
+  expect_equal(fix_m3_rolling_goal_row(input), expected)
+})
+
+test_that("fix_m3_rolling_goal_row() handles the 2014 layout", {
+  input <- paste0(
+    "|3 year|3 year|3 year|3 year|3 year\n",
+    "|cohort 395|cohort 395|cohort 390|cohort 390|cohort 385\n",
+    "Number with a MDUFA decision|114|71|37|7|0\n"
+  )
+  expected <- paste0(
+    "Performance Metric|3 year cohort 395|3 year cohort 395|",
+    "3 year cohort 390|3 year cohort 390|3 year cohort 385\n",
+    "Number with a MDUFA decision|114|71|37|7|0\n"
+  )
+  expect_equal(fix_m3_rolling_goal_row(input), expected)
+})
+
+test_that("fix_m3_rolling_goal_row() handles the MDUFA IV layout", {
+  # 2018-12-14 and 2019-11-15 MDUFA IV reports: the stray label is indented,
+  # so it gains a leading delimiter
+  input <- paste0(
+    "|3 year|3 year|3 year|3 year|3 year\n",
+    "|Performance Metric\n",
+    "|cohort|cohort|cohort|cohort cohort 290\n",
+    "|320 days|315 days|310 days|300 days|days\n",
+    "Number with a MDUFA decision|198|144\n"
+  )
+  expected <- paste0(
+    "Performance Metric|3 year cohort 320 days|3 year cohort 315 days|",
+    "3 year cohort 310 days|3 year cohort 300 days|3 year cohort 290 days\n",
+    "Number with a MDUFA decision|198|144\n"
+  )
+  expect_equal(fix_m3_rolling_goal_row(input), expected)
+})
+
+test_that("fix_m3_rolling_goal_row() leaves other text alone", {
+  # No goal header
+  input <- "Number Filed|44|42|68|71|65\n"
+  expect_equal(fix_m3_rolling_goal_row(input), input)
+
+  # Fragment counts that do not line up with the columns
+  input <- paste0(
+    "|3 year|3 year|3 year\n",
+    "|cohort|cohort\n",
+    "Number with a MDUFA decision|121|113|147\n"
+  )
+  expect_equal(fix_m3_rolling_goal_row(input), input)
+
+  # An all-digit data row after the header is not treated as a goal line
+  input <- paste0(
+    "|3 year|3 year\n",
+    "|109|101\n"
+  )
+  expect_equal(
+    fix_m3_rolling_goal_row(input),
+    "Performance Metric|3 year|3 year\n|109|101\n"
+  )
+})
+
+test_that("MDUFA III metric types include the Table 5.3 metrics (#21)", {
+  types <- metric_types("MDUFA III")
+  lookup <- stats::setNames(types$metric_type, types$performance_metric)
+  expect_equal(
+    unname(lookup[c(
+      "Number with a MDUFA decision",
+      "Number with a MDUFA decision after trimming the upper and lower 5%",
+      "Three-year Rolling Average Total Time to MDUFA decision"
+    )]),
+    c("integer", "integer", "double")
+  )
+})
